@@ -4,7 +4,6 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
-use App\Models\Kelas;
 use App\Models\UserModel;
 
 class UserSeeder extends Seeder
@@ -15,7 +14,7 @@ class UserSeeder extends Seeder
             [
                 'name' => 'adel',
                 'npm' => '2407051024',
-                'kelas_id' => Kelas::where('nama_kelas', 'A')->first()->id
+                'kelas_id' => 1
             ]
         ];
 

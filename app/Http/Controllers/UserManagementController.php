@@ -10,65 +10,83 @@ class UserManagementController extends Controller
 {
     public $userModel;
     public $kelasModel;
+
     public function __construct()
     {
         $this->userModel = new UserModel();
         $this->kelasModel = new Kelas();
     }
 
-    public function store(Request $request)
-    {
-        $this->userModel->create([
-            'nama' => $request->input('nama'),
-            'npm' => $request->input('npm'),
-            'kelas_id' => $request->input('kelas_id')
-        ]);
-
-        return redirect()->route('user-management.index');
-    }
-
     public function index()
     {
-        $users = $this->userModel->getUser();
-        return view('user-management', compact('users'));
-        // $users = [
-        //     ['nama' => 'Adel',
-        //     'npm' => '2407051024',
-        //     'jurusan' => 'ilmu komputer',
-        //     'prodi' => 'D3 Manajemen Informatika'
-        // ],
-        // ['nama' => 'Defina',
-        //     'npm' => '2407051023',
-        //     'jurusan' => 'ilmu komputer',
-        //     'prodi' => 'D3 Manajemen Informatika'
-        // ],
-        // ['nama' => 'Zulfa',
-        //     'npm' => '2407051006',
-        //     'jurusan' => 'ilmu komputer',
-        //     'prodi' => 'D3 Manajemen Informatika'
-        // ],
-        // ['nama' => 'Rosida',
-        //     'npm' => '2407051011',
-        //     'jurusan' => 'ilmu komputer',
-        //     'prodi' => 'D3 Manajemen Informatika'
-        // ],
-        // ['nama' => 'Fitri',
-        //     'npm' => '2477051012',
-        //     'jurusan' => 'ilmu komputer',
-        //     'prodi' => 'D3 Manajemen Informatika'
-        //     ]
-        // ];
-        return view('user-management', compact('users'));
+        $query = UserModel::join('kelas', 'kelas.id', '=', 'user.kelas_id')
+            ->select('user.*', 'kelas.nama_kelas as nama_kelas');
+
+        if (request('search')) {
+            $query->where(function($q) {
+                $q->where('user.name', 'like', '%' . request('search') . '%')
+                  ->orWhere('user.npm', 'like', '%' . request('search') . '%');
+            });
+        }
+
+        if (request('kelas_filter')) {
+            $query->where('user.kelas_id', request('kelas_filter'));
+        }
+
+        $users = $query->paginate(10);
+        $kelas = $this->kelasModel->getKelas();
+        return view('user-management', compact('users', 'kelas'));
     }
 
     public function create()
     {
-        $kelasModel = new Kelas();
-        $kelas = $kelasModel->getKelas();
-        $data = [
-            'judul' => 'Tambah User',
-            'kelas' => $kelas
-        ];
-        return view('user-management-create', $data);
+        $kelas = $this->kelasModel->getKelas();
+        return view('create-user', compact('kelas'));
+    }
+
+    public function store(Request $request)
+    {
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'npm'  => 'required|string|max:255',
+            'kelas_id' => 'required|exists:kelas,id'
+        ]);
+
+        $this->userModel->create([
+            'name'     => $request->input('name'),
+            'npm'      => $request->input('npm'),
+            'kelas_id' => $request->input('kelas_id')
+        ]);
+
+        return redirect()->route('user-management.index')
+            ->with('success', 'Data user berhasil ditambahkan!');
+    }
+
+    public function update(Request $request, $id)
+    {
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'npm'  => 'required|string|max:255',
+            'kelas_id' => 'required|exists:kelas,id'
+        ]);
+
+        $user = UserModel::findOrFail($id);
+        $user->update([
+            'name'     => $request->input('name'),
+            'npm'      => $request->input('npm'),
+            'kelas_id' => $request->input('kelas_id')
+        ]);
+
+        return redirect()->route('user-management.index')
+            ->with('success', 'Data user berhasil diperbarui!');
+    }
+
+    public function destroy($id)
+    {
+        $user = UserModel::findOrFail($id);
+        $user->delete();
+
+        return redirect()->route('user-management.index')
+            ->with('success', 'Data user berhasil dihapus!');
     }
 }
