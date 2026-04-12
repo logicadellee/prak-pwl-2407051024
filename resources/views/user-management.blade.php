@@ -1,145 +1,148 @@
-@extends('layouts.app')
-@section('title', 'User Management')
-@section('content')
+<x-app-layout>
+    <x-slot name="header">
+        <div class="flex justify-between items-center">
+            <h2 class="font-semibold text-xl text-gray-800 leading-tight">
+                User Management
+            </h2>
+            <a href="{{ route('user-management.create') }}" 
+                class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">
+                + Tambah User
+            </a>
+        </div>
+    </x-slot>
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h2 class="fw-bold mb-1">User Management</h2>
-        <p class="text-muted mb-0">Kelola data pengguna sistem</p>
-    </div>
-    <a href="{{ route('user-management.create') }}" class="btn btn-primary">
-        <i class="bi bi-plus-lg me-1"></i> Tambah User
-    </a>
-</div>
+    <div class="py-12">
+        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
 
-{{-- Search & Filter --}}
-<div class="card border-0 shadow-sm mb-4">
-    <div class="card-body">
-        <form method="GET" action="{{ route('user-management.index') }}" class="row g-2 align-items-end">
-            <div class="col-md-5">
-                <label class="form-label fw-semibold small">Cari</label>
-                <div class="input-group">
-                    <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
-                    <input type="text" name="search" class="form-control" placeholder="Cari nama atau NPM..." value="{{ request('search') }}">
+            {{-- Search & Filter --}}
+            <div class="bg-white shadow-sm rounded-lg p-6 mb-6">
+                <form method="GET" action="{{ route('user-management.index') }}" class="flex gap-4 items-end">
+                    <div class="flex-1">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Cari</label>
+                        <input type="text" name="search" 
+                            class="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring focus:border-blue-300" 
+                            placeholder="Cari nama atau NPM..." 
+                            value="{{ request('search') }}">
+                    </div>
+                    <div class="flex-1">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Filter Kelas</label>
+                        <select name="kelas_filter" class="w-full border border-gray-300 rounded px-3 py-2">
+                            <option value="">Semua Kelas</option>
+                            @foreach($kelas as $k)
+                                <option value="{{ $k->id }}" {{ request('kelas_filter') == $k->id ? 'selected' : '' }}>
+                                    {{ $k->nama_kelas }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="flex gap-2">
+                        <button type="submit" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">
+                            Filter
+                        </button>
+                        @if(request('search') || request('kelas_filter'))
+                            <a href="{{ route('user-management.index') }}" 
+                            class="bg-gray-500 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded">
+                                Reset
+                            </a>
+                        @endif
+                    </div>
+                </form>
+            </div>
+
+            {{-- Tabel --}}
+            <div class="bg-white shadow-sm rounded-lg overflow-hidden">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-800">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-white uppercase">#</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-white uppercase">UUID</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-white uppercase">Nama</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-white uppercase">NPM</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-white uppercase">Kelas</th>
+                            <th class="px-6 py-3 text-center text-xs font-medium text-white uppercase">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        @forelse($users as $i => $user)
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-6 py-4 text-sm text-gray-500">{{ $users->firstItem() + $i }}</td>
+                            <td class="px-6 py-4 text-xs text-gray-400 font-mono">
+                                {{ Str::limit($user->id, 18) }}
+                            </td>
+                            <td class="px-6 py-4 text-sm font-semibold text-gray-900">{{ $user->name }}</td>
+                            <td class="px-6 py-4 text-sm text-gray-500">{{ $user->npm }}</td>
+                            <td class="px-6 py-4">
+                                <span class="px-2 py-1 text-xs font-semibold text-blue-800 bg-blue-100 rounded-full">
+                                    {{ $user->nama_kelas }}
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 text-center">
+                                <button type="button"
+                                    onclick="document.getElementById('editModal{{ $user->id }}').classList.remove('hidden')"
+                                    class="bg-blue-500 hover:bg-blue-700 text-white text-xs font-bold py-1 px-3 rounded mr-1">
+                                    Edit
+                                </button>
+                                <form action="{{ route('user-management.destroy', $user->id) }}" method="POST" class="inline"
+                                    onsubmit="return confirm('Yakin ingin hapus {{ $user->name }}?')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" 
+                                            class="bg-red-500 hover:bg-red-700 text-white text-xs font-bold py-1 px-3 rounded">
+                                        Hapus
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        @empty
+                        <tr>
+                            <td colspan="6" class="px-6 py-10 text-center text-gray-400">
+                                Tidak ada data ditemukan.
+                            </td>
+                        </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+
+                {{-- Pagination --}}
+                <div class="px-6 py-4 bg-white border-t flex justify-between items-center">
+                    <small class="text-gray-500">
+                        Menampilkan {{ $users->firstItem() ?? 0 }}–{{ $users->lastItem() ?? 0 }} 
+                        dari {{ $users->total() }} data
+                    </small>
+                    {{ $users->appends(request()->query())->links() }}
                 </div>
             </div>
-            <div class="col-md-4">
-                <label class="form-label fw-semibold small">Filter Kelas</label>
-                <select name="kelas_filter" class="form-select">
-                    <option value="">Semua Kelas</option>
-                    @foreach($kelas as $k)
-                        <option value="{{ $k->id }}" {{ request('kelas_filter') == $k->id ? 'selected' : '' }}>
-                            {{ $k->nama_kelas }}
-                        </option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="col-md-3 d-flex gap-2">
-                <button type="submit" class="btn btn-primary w-100">
-                    <i class="bi bi-funnel me-1"></i>Filter
-                </button>
-                @if(request('search') || request('kelas_filter'))
-                    <a href="{{ route('user-management.index') }}" class="btn btn-secondary w-100">
-                        <i class="bi bi-x"></i> Reset
-                    </a>
-                @endif
-            </div>
-        </form>
-    </div>
-</div>
-
-{{-- Tabel --}}
-<div class="card border-0 shadow-sm">
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="table-dark">
-                    <tr>
-                        <th class="ps-4">#</th>
-                        <th>UUID</th>
-                        <th>Nama</th>
-                        <th>NPM</th>
-                        <th>Kelas</th>
-                        <th class="text-center">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse($users as $i => $user)
-                    <tr>
-                        <td class="ps-4 text-muted">{{ $users->firstItem() + $i }}</td>
-                        <td>
-                            <span class="badge bg-light text-secondary font-monospace" style="font-size:0.7rem;">
-                                {{ Str::limit($user->id, 18) }}
-                            </span>
-                        </td>
-                        <td class="fw-semibold">{{ $user->name }}</td>
-                        <td class="text-muted">{{ $user->npm }}</td>
-                        <td>
-                            <span class="badge bg-primary bg-opacity-10 text-primary fw-semibold">
-                                {{ $user->nama_kelas }}
-                            </span>
-                        </td>
-                        <td class="text-center">
-                            <button type="button" class="btn btn-sm btn-outline-primary me-1"
-                                data-bs-toggle="modal" data-bs-target="#editModal{{ $user->id }}">
-                                <i class="bi bi-pencil-fill"></i> Edit
-                            </button>
-                            <form action="{{ route('user-management.destroy', $user->id) }}" method="POST" class="d-inline"
-                                onsubmit="return confirm('Yakin ingin hapus {{ $user->name }}?')">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="btn btn-sm btn-outline-danger">
-                                    <i class="bi bi-trash-fill"></i> Hapus
-                                </button>
-                            </form>
-                        </td>
-                    </tr>
-                    @empty
-                    <tr>
-                        <td colspan="6" class="text-center py-5 text-muted">
-                            <i class="bi bi-inbox fs-3 d-block mb-2"></i>
-                            Tidak ada data ditemukan.
-                        </td>
-                    </tr>
-                    @endforelse
-                </tbody>
-            </table>
         </div>
     </div>
-    <div class="card-footer bg-white d-flex justify-content-between align-items-center">
-        <small class="text-muted">
-            Menampilkan {{ $users->firstItem() ?? 0 }}–{{ $users->lastItem() ?? 0 }} dari {{ $users->total() }} data
-        </small>
-        {{ $users->appends(request()->query())->links() }}
-    </div>
-</div>
 
-{{-- Modal Edit --}}
-@foreach($users as $user)
-<div class="modal fade" id="editModal{{ $user->id }}" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow">
-            <div class="modal-header border-bottom">
-                <h5 class="modal-title fw-bold">
-                    <i class="bi bi-pencil-fill text-primary me-2"></i>Edit User
-                </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+    {{-- Modal Edit --}}
+    @foreach($users as $user)
+    <div id="editModal{{ $user->id }}" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-md mx-4">
+            <div class="flex justify-between items-center p-6 border-b">
+                <h3 class="text-lg font-bold text-gray-900">Edit User</h3>
+                <button onclick="document.getElementById('editModal{{ $user->id }}').classList.add('hidden')"
+                        class="text-gray-400 hover:text-gray-600 text-2xl font-bold">
+                    &times;
+                </button>
             </div>
-            <div class="modal-body p-4">
+            <div class="p-6">
                 <form action="{{ route('user-management.update', $user->id) }}" method="POST">
                     @csrf
                     @method('PUT')
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold">Nama</label>
-                        <input type="text" class="form-control" name="name" value="{{ $user->name }}" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold">NPM</label>
-                        <input type="text" class="form-control" name="npm" value="{{ $user->npm }}" required>
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Nama</label>
+                        <input type="text" class="w-full border border-gray-300 rounded px-3 py-2" 
+                            name="name" value="{{ $user->name }}" required>
                     </div>
                     <div class="mb-4">
-                        <label class="form-label fw-semibold">Kelas</label>
-                        <select class="form-select" name="kelas_id">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">NPM</label>
+                        <input type="text" class="w-full border border-gray-300 rounded px-3 py-2" 
+                            name="npm" value="{{ $user->npm }}" required>
+                    </div>
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Kelas</label>
+                        <select class="w-full border border-gray-300 rounded px-3 py-2" name="kelas_id">
                             @foreach($kelas as $k)
                                 <option value="{{ $k->id }}" {{ $k->id == $user->kelas_id ? 'selected' : '' }}>
                                     {{ $k->nama_kelas }}
@@ -147,17 +150,21 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="d-flex justify-content-end gap-2">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-                        <button type="submit" class="btn btn-primary">
-                            <i class="bi bi-check-lg me-1"></i>Simpan
+                    <div class="flex justify-end gap-2">
+                        <button type="button" 
+                                onclick="document.getElementById('editModal{{ $user->id }}').classList.add('hidden')"
+                                class="bg-gray-500 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded">
+                            Batal
+                        </button>
+                        <button type="submit" 
+                                class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">
+                            Simpan
                         </button>
                     </div>
                 </form>
             </div>
         </div>
     </div>
-</div>
-@endforeach
+    @endforeach
 
-@endsection
+</x-app-layout>
